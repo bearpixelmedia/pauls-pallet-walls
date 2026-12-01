@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { estimateWall, type ProjectType } from "@/lib/packages";
 import {
+  QUOTE_ESTIMATE_EVENT,
   STORAGE_KEYS,
   readJson,
   writeJson,
+  type QuoteEstimate,
   type SavedEstimate,
 } from "@/lib/persist";
-import { SERVICE_ZIP_PREFIXES } from "@/lib/marketing";
-import { site } from "@/lib/site";
 
 const inputClass =
   "w-full rounded-sm border border-pine/20 bg-paper px-3 py-2.5 outline-none transition-colors focus:border-brass";
@@ -20,32 +20,31 @@ export function WallTools() {
   const [heightFt, setHeightFt] = useState("8");
   const [projectType, setProjectType] = useState<ProjectType>("package");
   const [zip, setZip] = useState("");
-  const [areaResult, setAreaResult] = useState<"idle" | "in" | "ship" | "ask">(
-    "idle",
-  );
+  const [restoredEstimate, setRestoredEstimate] = useState(false);
 
   useEffect(() => {
     const saved = readJson<SavedEstimate>(STORAGE_KEYS.estimate);
-    if (!saved) return;
-    if (saved.widthFt) setWidthFt(saved.widthFt);
-    if (saved.heightFt) setHeightFt(saved.heightFt);
+    if (saved?.widthFt) setWidthFt(saved.widthFt);
+    if (saved?.heightFt) setHeightFt(saved.heightFt);
     if (
-      saved.projectType === "package" ||
-      saved.projectType === "construction" ||
-      saved.projectType === "commercial"
+      saved?.projectType === "package" ||
+      saved?.projectType === "construction" ||
+      saved?.projectType === "commercial"
     ) {
       setProjectType(saved.projectType);
     }
+    setRestoredEstimate(true);
   }, []);
 
   useEffect(() => {
+    if (!restoredEstimate) return;
     writeJson(STORAGE_KEYS.estimate, {
       widthFt,
       heightFt,
       projectType,
       updatedAt: new Date().toISOString(),
     } satisfies SavedEstimate);
-  }, [widthFt, heightFt, projectType]);
+  }, [restoredEstimate, widthFt, heightFt, projectType]);
 
   const estimate = useMemo(
     () =>
@@ -57,20 +56,25 @@ export function WallTools() {
     [widthFt, heightFt, projectType],
   );
 
-  function checkZip(value: string) {
-    const digits = value.replace(/\D/g, "");
-    if (digits.length < 3) {
-      setAreaResult("idle");
-      return;
+  const postalCode = zip.trim();
+  const validZip = /^[0-9]{5}$/.test(postalCode);
+  let areaMessage = "";
+  if (validZip) {
+    areaMessage = projectType === "package"
+      ? `Request a quote to confirm kit shipping to ${postalCode}.`
+      : `Request a quote to confirm installation availability and travel for ${postalCode}.`;
+  } else if (zip) {
+    areaMessage = "Enter a five-digit ZIP code.";
+  }
+
+  function useEstimateInQuote() {
+    const detail: QuoteEstimate = { projectType };
+    if (estimate) {
+      detail.wallWidthFt = widthFt;
+      detail.wallHeightFt = heightFt;
     }
-    const prefix = digits.slice(0, 3);
-    if (SERVICE_ZIP_PREFIXES.some((p) => prefix.startsWith(p))) {
-      setAreaResult("in");
-    } else if (projectType === "package") {
-      setAreaResult("ship");
-    } else {
-      setAreaResult("ask");
-    }
+    if (validZip) detail.zip = postalCode;
+    window.dispatchEvent(new CustomEvent(QUOTE_ESTIMATE_EVENT, { detail }));
   }
 
   return (
@@ -171,6 +175,7 @@ export function WallTools() {
                     </Link>
                     <a
                       href="#quote"
+                      onClick={useEstimateInQuote}
                       className="inline-flex rounded-sm bg-pine px-3.5 py-2 text-sm font-semibold text-ash hover:bg-canopy"
                     >
                       Use this in quote
@@ -191,8 +196,7 @@ export function WallTools() {
                 Service-area check
               </h3>
               <p className="mt-2 text-sm text-ink/60">
-                Quick check for {site.location.areaLabel} ZIPs (287 / 288 /
-                289). Confirms install radius — not a hard deny.
+                Enter the five-digit ZIP for your project location.
               </p>
               <label className="mt-6 block text-sm">
                 <span className="mb-1.5 block font-medium text-ink">ZIP code</span>
@@ -201,31 +205,17 @@ export function WallTools() {
                   autoComplete="postal-code"
                   placeholder="e.g. 28801"
                   value={zip}
-                  onChange={(e) => {
-                    setZip(e.target.value);
-                    checkZip(e.target.value);
-                  }}
+                  onChange={(e) => setZip(e.target.value)}
+                  aria-invalid={Boolean(zip) && !validZip}
+                  aria-describedby="service-area-result"
                   className={inputClass}
                 />
               </label>
-              {areaResult === "in" ? (
-                <p className="mt-4 text-sm text-pine">
-                  Looks like WNC service area — packages and installs welcome
-                  in Buncombe, Haywood, Jackson, Swain, and Cherokee counties.
-                </p>
-              ) : null}
-              {areaResult === "ship" ? (
-                <p className="mt-4 text-sm text-ink/70">
-                  Outside the core WNC install ZIPs — kits can still ship. Ask
-                  about travel for construction.
-                </p>
-              ) : null}
-              {areaResult === "ask" ? (
-                <p className="mt-4 text-sm text-ink/70">
-                  Outside the core WNC install ZIPs — request a quote and
-                  we&apos;ll confirm travel.
-                </p>
-              ) : null}
+              <div id="service-area-result" role="status">
+                {areaMessage ? (
+                  <p className="mt-4 text-sm text-ink/70">{areaMessage}</p>
+                ) : null}
+              </div>
               <Link
                 href="/service-area"
                 className="mt-4 inline-flex text-sm font-semibold text-pine hover:underline"
@@ -239,10 +229,11 @@ export function WallTools() {
                 Ready for a real number?
               </h3>
               <p className="mt-2 text-sm text-ink/65">
-                Your size draft carries into the quote form automatically.
+                Carry your wall size, project type, and ZIP into the quote form.
               </p>
               <a
                 href="#quote"
+                onClick={useEstimateInQuote}
                 className="mt-5 inline-flex rounded-sm bg-pine px-5 py-3 text-sm font-semibold text-ash hover:bg-canopy"
               >
                 Request a quote

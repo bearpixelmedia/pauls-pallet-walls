@@ -54,11 +54,3 @@ export function shareLinks(path = "/", title: string = site.name) {
     copyUrl: siteShareUrl(path, "copy_link"),
   };
 }
-
-/**
- * WNC ZIP prefixes for the service-area checker:
- * 287xx — much of Haywood / Jackson / Swain / mountain towns
- * 288xx — Asheville / Buncombe
- * 289xx — Cherokee County (Murphy area)
- */
-export const SERVICE_ZIP_PREFIXES = ["287", "288", "289"] as const;
