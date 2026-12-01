@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 import {
+  QUOTE_ESTIMATE_EVENT,
   STORAGE_KEYS,
   readJson,
   writeJson,
+  type QuoteEstimate,
   type SavedEstimate,
   type SavedQuoteDraft,
 } from "@/lib/persist";
@@ -42,23 +44,31 @@ export function Quote() {
       if (estimate) {
         if (!next.wallWidthFt) next.wallWidthFt = estimate.widthFt;
         if (!next.wallHeightFt) next.wallHeightFt = estimate.heightFt;
-        if (estimate.projectType) next.projectType = estimate.projectType;
+        if (!saved?.projectType && estimate.projectType) {
+          next.projectType = estimate.projectType;
+        }
       }
       return next;
     });
   }, []);
 
-  function persist(partial: Partial<SavedQuoteDraft>) {
-    setDraft((prev) => {
-      const next = {
-        ...prev,
-        ...partial,
-        updatedAt: new Date().toISOString(),
-      };
-      writeJson(STORAGE_KEYS.quoteDraft, next);
-      return next;
-    });
-  }
+  const persist = useCallback((partial: Partial<SavedQuoteDraft>) => {
+    const updatedAt = new Date().toISOString();
+    setDraft((prev) => ({ ...prev, ...partial, updatedAt }));
+  }, []);
+
+  useEffect(() => {
+    if (draft.updatedAt) writeJson(STORAGE_KEYS.quoteDraft, draft);
+  }, [draft]);
+
+  useEffect(() => {
+    function receiveEstimate(event: Event) {
+      persist((event as CustomEvent<QuoteEstimate>).detail);
+    }
+
+    window.addEventListener(QUOTE_ESTIMATE_EVENT, receiveEstimate);
+    return () => window.removeEventListener(QUOTE_ESTIMATE_EVENT, receiveEstimate);
+  }, [persist]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
