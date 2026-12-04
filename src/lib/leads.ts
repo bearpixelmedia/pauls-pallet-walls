@@ -1,3 +1,4 @@
+import { campaignTags } from "@/lib/campaign";
 import { site } from "@/lib/site";
 import type { ProjectType } from "@/lib/packages";
 
@@ -14,6 +15,7 @@ export type LeadPayload = {
   source?: string;
   newsletter?: boolean;
   estimateSummary?: string;
+  campaign?: Record<string, string>;
 };
 
 export type DeliveryChannel = "webhook" | "resend" | "formspree" | "mailto";
@@ -55,6 +57,7 @@ export function parseLead(body: unknown): { lead?: LeadPayload; error?: string }
       notes: String(b.notes ?? "").trim() || undefined,
       source: String(b.source ?? "").trim() || "quote-form",
       newsletter: Boolean(b.newsletter),
+      campaign: campaignTags(b.campaign),
       estimateSummary: String(b.estimateSummary ?? "").trim() || undefined,
     },
   };
@@ -76,6 +79,7 @@ export function formatLeadText(lead: LeadPayload): string {
     lead.estimateSummary ? `Estimate: ${lead.estimateSummary}` : null,
     lead.newsletter ? "Newsletter: yes" : "Newsletter: no",
     lead.source ? `Source: ${lead.source}` : null,
+    ...Object.entries(lead.campaign ?? {}).map(([key, value]) => key + "=" + value),
     lead.notes ? `Notes:\n${lead.notes}` : null,
   ].filter(Boolean);
   return lines.join("\n");

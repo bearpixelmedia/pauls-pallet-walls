@@ -1,5 +1,6 @@
 "use client";
 
+import { currentCampaign } from "@/lib/campaign";
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import {
@@ -95,6 +96,7 @@ export function Quote() {
       notes: draft.notes || undefined,
       newsletter: draft.newsletter,
       source: "quote-form",
+      campaign: currentCampaign(),
       estimateSummary,
     };
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Karla } from "next/font/google";
+import { CampaignCapture } from "@/components/CampaignCapture";
 import { LocalBusinessJsonLd } from "@/components/JsonLd";
 import { site } from "@/lib/site";
 import "./globals.css";
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${fraunces.variable} ${karla.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-paper text-ink">
+        <CampaignCapture />
         <LocalBusinessJsonLd />
         {children}
       </body>
