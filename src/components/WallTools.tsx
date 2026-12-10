@@ -10,6 +10,7 @@ import {
   writeJson,
   type QuoteEstimate,
   type SavedEstimate,
+  type SavedQuoteDraft,
 } from "@/lib/persist";
 
 const inputClass =
@@ -20,10 +21,13 @@ export function WallTools() {
   const [heightFt, setHeightFt] = useState("8");
   const [projectType, setProjectType] = useState<ProjectType>("package");
   const [zip, setZip] = useState("");
+  const [zipEdited, setZipEdited] = useState(false);
   const [restoredEstimate, setRestoredEstimate] = useState(false);
 
   useEffect(() => {
     const saved = readJson<SavedEstimate>(STORAGE_KEYS.estimate);
+    const quote = readJson<SavedQuoteDraft>(STORAGE_KEYS.quoteDraft);
+    if (typeof quote?.zip === "string") setZip(quote.zip);
     if (typeof saved?.widthFt === "string") setWidthFt(saved.widthFt);
     if (typeof saved?.heightFt === "string") setHeightFt(saved.heightFt);
     if (
@@ -76,9 +80,10 @@ export function WallTools() {
       projectType,
       wallWidthFt: positiveDimension(widthFt),
       wallHeightFt: positiveDimension(heightFt),
-      zip: validZip ? postalCode : "",
+      ...(zipEdited ? { zip: validZip ? postalCode : "" } : {}),
     };
     window.dispatchEvent(new CustomEvent(QUOTE_ESTIMATE_EVENT, { detail }));
+    setZipEdited(false);
   }
 
   return (
@@ -209,7 +214,10 @@ export function WallTools() {
                   autoComplete="postal-code"
                   placeholder="e.g. 28801"
                   value={zip}
-                  onChange={(e) => setZip(e.target.value)}
+                  onChange={(e) => {
+                    setZip(e.target.value);
+                    setZipEdited(true);
+                  }}
                   aria-invalid={Boolean(zip) && !validZip}
                   aria-describedby="service-area-result"
                   className={inputClass}
