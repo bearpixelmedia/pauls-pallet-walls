@@ -24,8 +24,8 @@ export function WallTools() {
 
   useEffect(() => {
     const saved = readJson<SavedEstimate>(STORAGE_KEYS.estimate);
-    if (saved?.widthFt) setWidthFt(saved.widthFt);
-    if (saved?.heightFt) setHeightFt(saved.heightFt);
+    if (typeof saved?.widthFt === "string") setWidthFt(saved.widthFt);
+    if (typeof saved?.heightFt === "string") setHeightFt(saved.heightFt);
     if (
       saved?.projectType === "package" ||
       saved?.projectType === "construction" ||
@@ -68,12 +68,16 @@ export function WallTools() {
   }
 
   function useEstimateInQuote() {
-    const detail: QuoteEstimate = { projectType };
-    if (estimate) {
-      detail.wallWidthFt = widthFt;
-      detail.wallHeightFt = heightFt;
+    function positiveDimension(value: string) {
+      const number = Number(value);
+      return Number.isFinite(number) && number > 0 ? value.trim() : "";
     }
-    if (validZip) detail.zip = postalCode;
+    const detail: QuoteEstimate = {
+      projectType,
+      wallWidthFt: positiveDimension(widthFt),
+      wallHeightFt: positiveDimension(heightFt),
+      zip: validZip ? postalCode : "",
+    };
     window.dispatchEvent(new CustomEvent(QUOTE_ESTIMATE_EVENT, { detail }));
   }
 

@@ -43,8 +43,8 @@ export function Quote() {
     setDraft((prev) => {
       const next = { ...prev, ...(saved || {}) };
       if (estimate) {
-        if (!next.wallWidthFt) next.wallWidthFt = estimate.widthFt;
-        if (!next.wallHeightFt) next.wallHeightFt = estimate.heightFt;
+        if (saved?.wallWidthFt == null) next.wallWidthFt = estimate.widthFt;
+        if (saved?.wallHeightFt == null) next.wallHeightFt = estimate.heightFt;
         if (!saved?.projectType && estimate.projectType) {
           next.projectType = estimate.projectType;
         }
@@ -76,13 +76,12 @@ export function Quote() {
     setStatus("submitting");
     setError(null);
 
-    const estimate = readJson<SavedEstimate>(STORAGE_KEYS.estimate);
     const estimateSummary =
-      draft.wallWidthFt && draft.wallHeightFt
+      [draft.wallWidthFt, draft.wallHeightFt].every(
+        (value) => Number.isFinite(Number(value)) && Number(value) > 0,
+      )
         ? `${draft.wallWidthFt}×${draft.wallHeightFt} ft (${draft.projectType})`
-        : estimate
-          ? `${estimate.widthFt}×${estimate.heightFt} ft`
-          : undefined;
+        : undefined;
 
     const payload = {
       name: draft.name,

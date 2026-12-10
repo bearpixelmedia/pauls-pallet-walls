@@ -30,8 +30,10 @@ export type SavedQuoteDraft = {
 
 export const QUOTE_ESTIMATE_EVENT = "ppw:quote-estimate";
 
-export type QuoteEstimate = Pick<SavedQuoteDraft, "projectType"> &
-  Partial<Pick<SavedQuoteDraft, "wallWidthFt" | "wallHeightFt" | "zip">>;
+export type QuoteEstimate = Pick<
+  SavedQuoteDraft,
+  "projectType" | "wallWidthFt" | "wallHeightFt" | "zip"
+>;
 
 export function readJson<T>(key: string): T | null {
   if (typeof window === "undefined") return null;
