@@ -9,12 +9,14 @@
     "lint": "eslint",
     "prebuild": "node scripts/decode-images.cjs",
     "postinstall": "node scripts/decode-images.cjs",
-    "decode-images": "node scripts/decode-images.cjs"
+    "decode-images": "node scripts/decode-images.cjs",
+    "test:inbound": "node --test tests/inbound-forward.test.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "resend": "6.48.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
